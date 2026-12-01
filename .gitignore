@@ -1,0 +1,5 @@
+.DS_Store
+
+# Personal TikTok exports
+*.zip
+user_data_tiktok*.json
