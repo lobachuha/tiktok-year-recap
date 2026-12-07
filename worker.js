@@ -1,15 +1,9 @@
-const paths = {watch:['Your Activity','Watch History','VideoList'], likes:['Likes and Favorites','Like List','ItemFavoriteList'], saves:['Likes and Favorites','Favorite Videos','FavoriteVideoList'], comments:['Comment','Comments','CommentsList'], searches:['Your Activity','Searches','SearchList'], shares:['Your Activity','Share History','ShareHistoryList']};
-async function readFile(file) {
- if(file.size > 200*1024*1024) throw Error('Файл слишком большой. Выбери файл размером до 200 МБ.');
- if(file.name.toLowerCase().endsWith('.json')) return file.text();
- if(!file.name.toLowerCase().endsWith('.zip')) throw Error('Выбери ZIP или JSON из TikTok.');
- const bytes = new Uint8Array(await file.arrayBuffer()); const view = new DataView(bytes.buffer); let end = bytes.length - 22;
- while(end >= Math.max(0,bytes.length-65557) && view.getUint32(end,true)!==0x06054b50) end--;
- if(end<0) throw Error('Не удалось прочитать ZIP. Попробуй скачать архив заново.');
- let offset=view.getUint32(end+16,true); const count=view.getUint16(end+10,true); let match;
- for(let i=0;i<count;i++){ if(offset+46>bytes.length || view.getUint32(offset,true)!==0x02014b50) throw Error('Архив повреждён.'); const method=view.getUint16(offset+10,true), size=view.getUint32(offset+20,true), unpacked=view.getUint32(offset+24,true), nameLen=view.getUint16(offset+28,true), extra=view.getUint16(offset+30,true), comment=view.getUint16(offset+32,true), local=view.getUint32(offset+42,true); const name=new TextDecoder().decode(bytes.slice(offset+46,offset+46+nameLen)); if(name.toLowerCase().split('/').pop()==='user_data_tiktok.json') match={method,size,unpacked,local}; offset+=46+nameLen+extra+comment; }
- if(!match) throw Error('В архиве не найден user_data_tiktok.json. Запроси данные TikTok в формате JSON.');
- if(match.unpacked>200*1024*1024) throw Error('Распакованный файл слишком большой.');
- const pos=match.local; if(pos+30>bytes.length || view.getUint32(pos,true)!==0x04034b50) throw Error('Архив повреждён.'); const start=pos+30+view.getUint16(pos+26,true)+view.getUint16(pos+28,true); if(start+match.size>bytes.length) throw Error('Архив повреждён.'); let blob=new Blob([bytes.slice(start,start+match.size)]); if(match.method===8) blob=new Blob([await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()]); else if(match.method!==0) throw Error('Этот способ сжатия ZIP не поддерживается.'); if(blob.size>200*1024*1024) throw Error('Распакованный файл слишком большой.'); return blob.text();
-}
-self.onmessage=async({data:file})=>{try {const data=JSON.parse(await readFile(file));const years={};const present={};for(const [kind,path] of Object.entries(paths)){const rows=path.reduce((v,k)=>v?.[k],data);present[kind]=Array.isArray(rows);if(!Array.isArray(rows))continue;for(const row of rows){const date=row.Date??row.date; if(typeof date!=='string'||!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/.test(date))continue;const year=date.slice(0,4);const y=years[year]??={counts:{},days:{},hours:{},months:{},first:null,last:null};y.counts[kind]=(y.counts[kind]||0)+1;if(kind==='watch'){const day=date.slice(0,10),hour=date.slice(11,13),month=date.slice(0,7);y.days[day]=(y.days[day]||0)+1;y.hours[hour]=(y.hours[hour]||0)+1;y.months[month]=(y.months[month]||0)+1;if(!y.first||date<y.first)y.first=date;if(!y.last||date>y.last)y.last=date;}}}if(!Object.keys(years).length)throw Error('В файле не найдено подходящих событий TikTok.');const profile=data['Profile And Settings']?.['Profile Info']?.ProfileMap; const username=typeof profile?.userName==='string' ? profile.userName.trim() : ''; postMessage({years,present,username});}catch(e){postMessage({error:e instanceof SyntaxError?'JSON повреждён или имеет неверный формат.':e.message||'Не удалось прочитать файл.'});}};
+import { analyzeExport, ExportError } from './recap.mjs?v=5';
+
+self.onmessage = async ({ data: file }) => {
+  try {
+    postMessage(await analyzeExport(file));
+  } catch (error) {
+    postMessage({ error: error instanceof ExportError ? error.message : 'Не удалось прочитать файл.' });
+  }
+};
