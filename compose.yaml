@@ -1,0 +1,12 @@
+services:
+  recap:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - n8n
+
+networks:
+  n8n:
+    external: true
+    name: docker_n8n-network

@@ -3,34 +3,31 @@
   "nodes": [
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "telegram-tiktok-recap",
-        "authentication": "headerAuth",
-        "responseMode": "onReceived",
-        "options": {
-          "noResponseBody": true
-        }
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
       },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
       "position": [
         0,
         0
       ],
       "id": "1463e810-b9e7-40f5-9655-96163dd393fd",
-      "name": "Telegram Webhook",
+      "name": "Telegram Trigger",
+      "webhookId": "7b1bb84e-9009-4b88-89d3-2132c486c360",
       "credentials": {
-        "httpHeaderAuth": {
-          "id": "ASSIGN_TELEGRAM_WEBHOOK_HEADER",
-          "name": "Telegram webhook secret"
+        "telegramApi": {
+          "id": "ASSIGN_TELEGRAM_BOT",
+          "name": "TikTok Recap Telegram Bot"
         }
-      },
-      "webhookId": "7b1bb84e-9009-4b88-89d3-2132c486c360"
+      }
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const message = $input.first().json.body?.message;\nif (message?.chat?.type !== 'private' || !Number.isSafeInteger(message.chat.id)) return [];\n\nconst chatId = message.chat.id;\nconst document = message.document;\nconst help = 'Пришли документом ZIP или JSON из TikTok размером до 20 МБ.\\n\\n'\n  + 'В TikTok открой «Профиль → ☰ → Настройки и конфиденциальность → Аккаунт → Скачать ваши данные». '\n  + 'Выбери формат JSON и все категории. Когда выгрузка будет готова, отправь её сюда.';\nif (!document) return [{ json: { chatId, action: 'help', text: help } }];\n\nconst format = document.file_name?.match(/\\.(zip|json)$/i)?.[1]?.toLowerCase();\nif (!format || !document.file_id) {\n  return [{ json: { chatId, action: 'invalidFile', text: 'Нужен ZIP или JSON из TikTok. Отправь выгрузку как документ.' } }];\n}\nif (document.file_size > 20 * 1024 * 1024) {\n  return [{ json: { chatId, action: 'tooLarge', text: 'Telegram позволяет боту скачать файл до 20 МБ. Попробуй прислать ZIP вместо JSON.' } }];\n}\nreturn [{ json: { chatId, action: 'recap', fileId: document.file_id, format } }];"
+        "jsCode": "const message = $input.first().json.message;\nif (message?.chat?.type !== 'private' || !Number.isSafeInteger(message.chat.id)) return [];\n\nconst chatId = message.chat.id;\nconst document = message.document;\nconst help = 'Пришли документом ZIP или JSON из TikTok размером до 20 МБ.\\n\\n'\n  + 'В TikTok открой «Профиль → ☰ → Настройки и конфиденциальность → Аккаунт → Скачать ваши данные». '\n  + 'Выбери формат JSON и все категории. Когда выгрузка будет готова, отправь её сюда.';\nif (!document) return [{ json: { chatId, action: 'help', text: help } }];\n\nconst format = document.file_name?.match(/\\.(zip|json)$/i)?.[1]?.toLowerCase();\nif (!format || !document.file_id) {\n  return [{ json: { chatId, action: 'invalidFile', text: 'Нужен ZIP или JSON из TikTok. Отправь выгрузку как документ.' } }];\n}\nif (document.file_size > 20 * 1024 * 1024) {\n  return [{ json: { chatId, action: 'tooLarge', text: 'Telegram позволяет боту скачать файл до 20 МБ. Попробуй прислать ZIP вместо JSON.' } }];\n}\nreturn [{ json: { chatId, action: 'recap', fileId: document.file_id, format } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -280,7 +277,7 @@
       "parameters": {
         "width": 530,
         "height": 225,
-        "content": "## Настройка бота\nНазначь Header Auth в **Telegram Webhook** и **Calculate on Mac**, а также Telegram credential в **Download Document** и **Send Text**.\n\nПодставь HTTPS-адрес туннеля в **Calculate on Mac** и токен бота в **Send Widget**. Опубликуй workflow и зарегистрируй его Production URL через setWebhook. Подробности в README."
+        "content": "## Настройка бота\nНазначь Telegram credential в Telegram Trigger, Download Document и Send Text. Укажи адрес и Header Auth сервиса расчёта в Calculate on Mac. Настрой отправку Send Widget, затем опубликуй workflow."
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -294,17 +291,6 @@
   ],
   "pinData": {},
   "connections": {
-    "Telegram Webhook": {
-      "main": [
-        [
-          {
-            "node": "Route Update",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Route Update": {
       "main": [
         [
@@ -427,6 +413,17 @@
         [
           {
             "node": "Send Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Route Update",
             "type": "main",
             "index": 0
           }

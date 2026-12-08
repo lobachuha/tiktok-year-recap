@@ -190,10 +190,9 @@ test('HTTP service caps both declared and chunked upload sizes', async t => {
 test('workflow routes authenticated Telegram documents through the binary endpoint and sends a widget', async () => {
   const workflow = JSON.parse(await readFile(new URL('../n8n/tiktok-year-recap.json', import.meta.url)));
   const nodes = Object.fromEntries(workflow.nodes.map(node => [node.name, node]));
-  assert.equal(nodes['Telegram Webhook'].parameters.authentication, 'headerAuth');
-  assert.equal(nodes['Telegram Webhook'].parameters.responseMode, 'onReceived');
+  assert.deepEqual(nodes['Telegram Trigger'].parameters.updates, ['message']);
   const route = nodes['Route Update'].parameters.jsCode;
-  const dispatch = body => runInContext(`(function(){${route}})()`, createContext({ $input: { first: () => ({ json: { body } }) } }));
+  const dispatch = body => runInContext(`(function(){${route}})()`, createContext({ $input: { first: () => ({ json: body }) } }));
   const message = { chat: { id: 1, type: 'private' } };
   assert.equal(dispatch({ message: { ...message, text: '/start' } })[0].json.action, 'help');
   assert.equal(dispatch({ message: { ...message, document: { file_name: 'a.zip', file_id: 'f' } } })[0].json.action, 'recap');

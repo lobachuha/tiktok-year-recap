@@ -75,7 +75,8 @@ export function createRecapServer(token) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.RECAP_PORT ?? 8787);
-  createRecapServer(process.env.RECAP_TOKEN).listen(port, '127.0.0.1', () => {
-    console.log('TikTok recap: http://127.0.0.1:' + port + '/recap');
+  const host = process.env.RECAP_HOST ?? '127.0.0.1';
+  createRecapServer(process.env.RECAP_TOKEN).listen(port, host, () => {
+    console.log('TikTok recap: http://' + host + ':' + port + '/recap');
   });
 }
